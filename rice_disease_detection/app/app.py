@@ -1,9 +1,13 @@
 import streamlit as st
 import tensorflow as tf
 import numpy as np
+import base64
+import matplotlib.pyplot as plt
+import cv2
 
 from pathlib import Path
 from PIL import Image
+from io import BytesIO
 
 # ==========================================
 # 1. KONFIGURASI APLIKASI
@@ -30,7 +34,7 @@ DISEASE_NAMES = {
 
 st.set_page_config(
     page_title="Identifikasi Penyakit Padi",
-    page_icon="🌾",
+    page_icon=None,
     layout="wide"
 )
 
@@ -39,32 +43,46 @@ st.markdown(
     <style>
     .stApp {
         background:
-            radial-gradient(ellipse at 8% 0%, rgba(196, 220, 162, 0.30), transparent 34%),
-            #f7f8f2;
+            linear-gradient(135deg, rgba(226, 236, 216, 0.55), transparent 38%),
+            #f5f7f2;
         color: #23352a;
     }
     [data-testid="stHeader"] {
-        background: rgba(247, 248, 242, 0.75);
+        background: transparent;
     }
     [data-testid="stMainBlockContainer"] {
-        max-width: 1120px;
-        padding-top: 2rem;
-        padding-bottom: 2rem;
+        max-width: 1180px;
+        padding-top: 1.25rem;
+        padding-bottom: 3rem;
     }
     .hero {
-        padding: 2.2rem 2.4rem;
+        position: relative;
+        overflow: hidden;
+        padding: 2.6rem 3rem;
         border: 1px solid #dfe8d5;
-        border-radius: 24px;
-        background: linear-gradient(120deg, #edf4e5 0%, #fbfcf8 72%);
-        margin-bottom: 1.5rem;
+        border-radius: 20px;
+        background: linear-gradient(120deg, #eaf2e1 0%, #fafbf8 70%);
+        box-shadow: 0 12px 35px rgba(48, 78, 54, 0.08);
+        margin-bottom: 1.75rem;
+    }
+    .hero::after {
+        content: "";
+        position: absolute;
+        right: -70px;
+        bottom: -110px;
+        width: 240px;
+        height: 240px;
+        border: 42px solid rgba(129, 166, 111, 0.12);
+        border-radius: 50%;
     }
     .hero-tag {
         display: inline-block;
-        padding: 0.35rem 0.7rem;
-        border-radius: 999px;
-        background: #dcebcf;
+        padding: 0.38rem 0.72rem;
+        border: 1px solid #c9dabd;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.72);
         color: #35613b;
-        font-size: 0.78rem;
+        font-size: 0.72rem;
         font-weight: 700;
         letter-spacing: 0.06em;
         text-transform: uppercase;
@@ -73,13 +91,15 @@ st.markdown(
         color: #214b31;
         font-size: clamp(2rem, 4vw, 3.1rem);
         line-height: 1.12;
-        margin: 0.9rem 0 0.55rem;
+        margin: 0.85rem 0 0.65rem;
+        max-width: 760px;
     }
     .hero p {
         color: #607064;
         font-size: 1.05rem;
         margin: 0;
         max-width: 680px;
+        line-height: 1.65;
     }
     .section-label {
         color: #527254;
@@ -87,14 +107,20 @@ st.markdown(
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        margin: 0.25rem 0 0.2rem;
+        margin: 0.35rem 0 0.65rem;
     }
     .disease-card {
-        min-height: 118px;
-        padding: 1rem 1.1rem;
+        min-height: 125px;
+        padding: 1.15rem 1.25rem;
         border: 1px solid #e1e8dc;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.8);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 5px 18px rgba(55, 79, 58, 0.05);
+        transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .disease-card:hover {
+        border-color: #aabf9c;
+        transform: translateY(-2px);
     }
     .disease-card span {
         color: #648064;
@@ -112,32 +138,58 @@ st.markdown(
         color: #758076;
         font-size: 0.9rem;
         margin: 0;
+        line-height: 1.5;
+    }
+    [data-testid="stTabs"] {
+        border: 1px solid #e1e8dc;
+        border-radius: 14px;
+        background: #ffffff;
+        padding: 0.5rem 0.85rem 0.85rem;
+    }
+    [data-baseweb="tab"] {
+        font-weight: 700;
+    }
+    [data-testid="stFileUploader"] {
+        margin-top: 0.35rem;
     }
     [data-testid="stFileUploaderDropzone"] {
         border: 1px dashed #9ab38b;
         border-radius: 14px;
-        background: #fbfcf8;
+        background: #f8faf5;
+        padding: 1.25rem;
+    }
+    [data-testid="stCameraInput"] {
+        margin-top: 0.35rem;
     }
     [data-testid="stImage"] img {
         border-radius: 16px;
+        box-shadow: 0 8px 25px rgba(48, 78, 54, 0.10);
     }
     [data-testid="stMetric"] {
-        padding: 1rem;
+        padding: 1.25rem;
         border: 1px solid #e1e8dc;
         border-radius: 14px;
         background: #ffffff;
+        box-shadow: 0 5px 18px rgba(55, 79, 58, 0.05);
+    }
+    [data-testid="stAlert"] {
+        border-radius: 12px;
     }
     div.stButton > button[kind="primary"] {
         width: 100%;
-        min-height: 3rem;
+        min-height: 3.25rem;
         border-radius: 12px;
         background: #397348;
         border-color: #397348;
         font-weight: 700;
+        box-shadow: 0 7px 18px rgba(57, 115, 72, 0.18);
     }
     div.stButton > button[kind="primary"]:hover {
         background: #2e603b;
         border-color: #2e603b;
+    }
+    [data-testid="stProgress"] > div > div {
+        background: #397348;
     }
     </style>
     """,
@@ -147,9 +199,9 @@ st.markdown(
 st.markdown(
     """
     <div class="hero">
-        <span class="hero-tag">🌾 Asisten kesehatan tanaman</span>
+        <span class="hero-tag">Asisten kesehatan tanaman</span>
         <h1>Kenali penyakit daun padi lebih awal</h1>
-        <p>Unggah foto daun untuk mendapatkan prediksi awal berbasis
+        <p>Unggah atau ambil foto daun untuk mendapatkan prediksi awal berbasis
         Convolutional Neural Network (CNN).</p>
     </div>
     """,
@@ -206,22 +258,126 @@ except Exception as error:
 st.markdown('<p class="section-label">Mulai identifikasi</p>', unsafe_allow_html=True)
 upload_column, preview_column = st.columns([1, 1], gap="large")
 with upload_column:
-    st.subheader("1. Unggah foto")
-    uploaded_file = st.file_uploader(
-        "Pilih gambar daun padi",
-        type=["jpg", "jpeg", "png"],
-        help="Gunakan foto daun yang fokus dan memiliki pencahayaan cukup."
+    st.subheader("1. Pilih atau ambil foto")
+    source = st.radio(
+        "Sumber gambar",
+        ["Unggah gambar", "Ambil dari kamera"],
+        horizontal=True,
+        label_visibility="collapsed"
     )
-    st.caption("Format JPG, JPEG, atau PNG")
+    uploaded_file = None
+    if source == "Unggah gambar":
+        uploaded_file = st.file_uploader(
+            "Pilih gambar daun padi",
+            type=["jpg", "jpeg", "png"],
+            help="Gunakan foto daun yang fokus dan memiliki pencahayaan cukup."
+        )
+        st.caption("Format JPG, JPEG, atau PNG")
+    else:
+        uploaded_file = st.camera_input(
+            "Ambil foto daun padi",
+            help="Izinkan akses kamera browser, lalu ambil foto daun yang jelas."
+        )
 
 if uploaded_file is not None:
 
     try:
-        image = Image.open(uploaded_file).convert("RGB")
+        with Image.open(uploaded_file) as source_image:
+            image = source_image.convert("RGB")
+            image.load()
 
         with preview_column:
             st.subheader("2. Pratinjau foto")
-            st.image(image, caption=uploaded_file.name, use_container_width=True)
+            preview_buffer = BytesIO()
+            image.save(preview_buffer, format="PNG")
+            preview_base64 = base64.b64encode(preview_buffer.getvalue()).decode("utf-8")
+            st.markdown(
+                f'<img src="data:image/png;base64,{preview_base64}" '
+                'style="display:block;width:100%;max-height:420px;'
+                'object-fit:contain;border-radius:16px;" '
+                'alt="Pratinjau foto daun padi">',
+                unsafe_allow_html=True
+            )
+
+        st.write("")
+        st.markdown('<p class="section-label">Analisis gambar</p>', unsafe_allow_html=True)
+        analysis_tab, preprocessing_tab, info_tab = st.tabs(
+            ["Histogram", "Pra-prediksi", "Informasi gambar"]
+        )
+
+        image_array_original = np.array(image)
+        grayscale_array = np.array(image.convert("L"))
+
+        with analysis_tab:
+            histogram_column, channel_column = st.columns([2, 1])
+            with histogram_column:
+                fig, ax = plt.subplots(figsize=(8, 3.5))
+                colors = ("red", "green", "blue")
+                for channel_index, color in enumerate(colors):
+                    histogram, bin_edges = np.histogram(
+                        image_array_original[:, :, channel_index],
+                        bins=64,
+                        range=(0, 256)
+                    )
+                    ax.plot(bin_edges[:-1], histogram, color=color, linewidth=1.5)
+                ax.set_title("Distribusi intensitas warna")
+                ax.set_xlabel("Nilai intensitas (0-255)")
+                ax.set_ylabel("Jumlah piksel")
+                ax.grid(alpha=0.18)
+                fig.tight_layout()
+                histogram_buffer = BytesIO()
+                fig.savefig(histogram_buffer, format="PNG", bbox_inches="tight")
+                plt.close(fig)
+                histogram_base64 = base64.b64encode(
+                    histogram_buffer.getvalue()
+                ).decode("utf-8")
+                st.markdown(
+                    f'<img src="data:image/png;base64,{histogram_base64}" '
+                    'style="display:block;width:100%;max-height:300px;'
+                    'object-fit:contain;border-radius:12px;" '
+                    'alt="Histogram warna gambar">',
+                    unsafe_allow_html=True
+                )
+
+            with channel_column:
+                st.metric("Rata-rata kecerahan", f"{grayscale_array.mean():.2f}")
+                st.metric("Standar deviasi", f"{grayscale_array.std():.2f}")
+                st.metric("Kecerahan minimum", int(grayscale_array.min()))
+                st.metric("Kecerahan maksimum", int(grayscale_array.max()))
+
+            grayscale_histogram_fig, grayscale_histogram_ax = plt.subplots(
+                figsize=(8, 2.6)
+            )
+            grayscale_histogram_ax.hist(
+                grayscale_array.ravel(),
+                bins=64,
+                range=(0, 256),
+                color="#5d755f",
+                edgecolor="none"
+            )
+            grayscale_histogram_ax.set_title("Histogram kecerahan grayscale")
+            grayscale_histogram_ax.set_xlabel("Nilai kecerahan (0-255)")
+            grayscale_histogram_ax.set_ylabel("Jumlah piksel")
+            grayscale_histogram_ax.grid(alpha=0.18)
+            grayscale_histogram_fig.tight_layout()
+
+            grayscale_histogram_buffer = BytesIO()
+            grayscale_histogram_fig.savefig(
+                grayscale_histogram_buffer,
+                format="PNG",
+                bbox_inches="tight"
+            )
+            plt.close(grayscale_histogram_fig)
+            grayscale_histogram_base64 = base64.b64encode(
+                grayscale_histogram_buffer.getvalue()
+            ).decode("utf-8")
+            st.markdown(
+                f'<img src="data:image/png;base64,{grayscale_histogram_base64}" '
+                'style="display:block;width:100%;max-height:260px;'
+                'object-fit:contain;border-radius:12px;" '
+                'alt="Histogram kecerahan grayscale">',
+                unsafe_allow_html=True
+            )
 
         # ======================================
         # 6. PREPROCESSING GAMBAR
@@ -237,29 +393,127 @@ if uploaded_file is not None:
         # Normalisasi tidak dilakukan di sini karena
         # model sudah memiliki layer Rescaling(1/255).
 
+        with preprocessing_tab:
+            original_view, resized_view, grayscale_view, edge_view = st.tabs(
+                ["Gambar asli", "Resize 224", "Grayscale", "Deteksi tepi"]
+            )
+
+            def show_png_preview(pillow_image, alt_text, max_height="260px"):
+                preview_buffer = BytesIO()
+                pillow_image.save(preview_buffer, format="PNG")
+                preview_data = base64.b64encode(
+                    preview_buffer.getvalue()
+                ).decode("utf-8")
+                st.markdown(
+                    f'<img src="data:image/png;base64,{preview_data}" '
+                    f'style="display:block;width:100%;max-height:{max_height};'
+                    'object-fit:contain;border-radius:16px;" '
+                    f'alt="{alt_text}">',
+                    unsafe_allow_html=True
+                )
+
+            with original_view:
+                show_png_preview(image, "Gambar asli")
+
+            with resized_view:
+                resized_buffer = BytesIO()
+                resized_image.save(resized_buffer, format="PNG")
+                resized_base64 = base64.b64encode(resized_buffer.getvalue()).decode("utf-8")
+                st.markdown(
+                    f'<img src="data:image/png;base64,{resized_base64}" '
+                    'style="display:block;width:100%;max-height:260px;'
+                    'object-fit:contain;border-radius:16px;" '
+                    'alt="Hasil preprocessing 224 kali 224 piksel">'
+                    '<p style="text-align:center;color:#758076;font-size:0.9rem;">'
+                    'Ukuran model: 224 x 224 piksel</p>',
+                    unsafe_allow_html=True
+                )
+
+            with grayscale_view:
+                grayscale_image = image.convert("L")
+                show_png_preview(grayscale_image, "Gambar grayscale")
+                st.caption(
+                    "Grayscale adalah visualisasi analisis. "
+                    "Model CNN menerima gambar RGB dengan tiga kanal."
+                )
+
+            with edge_view:
+                edge_source = np.array(image.resize(IMAGE_SIZE).convert("L"))
+                edge_map = cv2.Canny(edge_source, threshold1=50, threshold2=150)
+                edge_image = Image.fromarray(edge_map, mode="L")
+                show_png_preview(edge_image, "Peta deteksi tepi Canny")
+                st.caption(
+                    "Canny digunakan sebagai analisis pendukung. "
+                    "Peta tepi ini tidak dikirim ke model."
+                )
+
+            preprocess_detail_column_1, preprocess_detail_column_2 = st.columns([1, 1])
+            with preprocess_detail_column_1:
+                st.markdown(
+                    """
+                    **Tahapan yang benar-benar digunakan model**
+
+                    1. Konversi gambar ke RGB
+                    2. Resize menjadi 224 x 224 piksel
+                    3. Konversi ke array numerik
+                    4. Tambah dimensi batch
+                    5. Normalisasi 1/255 oleh model
+                    """
+                )
+            with preprocess_detail_column_2:
+                st.code(
+                    f"Shape input: {image_array.shape}\n"
+                    f"Tipe data: {image_array.dtype}\n"
+                    f"Rentang asli: 0-255",
+                    language="text"
+                )
+
+        with info_tab:
+            original_width, original_height = image.size
+            red_mean = image_array_original[:, :, 0].mean()
+            green_mean = image_array_original[:, :, 1].mean()
+            blue_mean = image_array_original[:, :, 2].mean()
+
+            info_column_1, info_column_2, info_column_3 = st.columns(3)
+            info_column_1.metric("Ukuran asli", f"{original_width} x {original_height}")
+            info_column_2.metric("Mode warna", "RGB")
+            info_column_3.metric("Jumlah piksel", f"{original_width * original_height:,}")
+
+            channel_info_column_1, channel_info_column_2, channel_info_column_3 = st.columns(3)
+            channel_info_column_1.metric("Rata-rata merah", f"{red_mean:.2f}")
+            channel_info_column_2.metric("Rata-rata hijau", f"{green_mean:.2f}")
+            channel_info_column_3.metric("Rata-rata biru", f"{blue_mean:.2f}")
+
         # ======================================
         # 7. PREDIKSI MODEL CNN
         # ======================================
 
         with upload_column:
             identify_clicked = st.button(
-                "✨  Identifikasi penyakit",
+                "Identifikasi penyakit",
                 type="primary",
                 disabled=uploaded_file is None
             )
 
         if identify_clicked:
 
-            with st.spinner("Sedang menganalisis gambar..."):
+            with st.status("Memproses gambar untuk prediksi...", expanded=True) as process_status:
+                st.write("Gambar telah dikonversi ke format RGB")
+                st.write("Ukuran gambar disesuaikan menjadi 224 x 224 piksel")
+                st.write("Data gambar dikirim ke model CNN")
 
-                predictions = model.predict(
-                    image_array,
-                    verbose=0
-                )
+                predictions = model.predict(image_array, verbose=0)
 
                 predicted_index = int(np.argmax(predictions[0]))
                 predicted_class = CLASSES[predicted_index]
                 confidence = float(predictions[0][predicted_index])
+
+                st.write("Probabilitas setiap penyakit telah dihitung")
+                process_status.update(
+                    label="Analisis selesai",
+                    state="complete",
+                    expanded=False
+                )
 
             # ==================================
             # 8. MENAMPILKAN HASIL PREDIKSI
@@ -290,7 +544,7 @@ if uploaded_file is not None:
             # ==================================
 
             st.subheader("Probabilitas setiap kelas")
-            probability_columns = st.columns(3)
+            probability_columns = st.columns(len(CLASSES))
             for index, class_name in enumerate(CLASSES):
                 probability = float(predictions[0][index])
                 with probability_columns[index]:
@@ -311,5 +565,5 @@ else:
 
 st.write("")
 st.caption(
-    "Identifikasi Penyakit Tanaman Padi · CNN | Gunakan foto yang jelas untuk hasil terbaik."
+    "Identifikasi Penyakit Tanaman Padi | CNN | Gunakan foto yang jelas untuk hasil terbaik."
 )

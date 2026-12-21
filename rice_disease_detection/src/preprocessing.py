@@ -42,7 +42,7 @@ for class_name in CLASSES:
         )
 
     files = [
-        f for f in class_dir.iterdir()
+        f for f in class_dir.rglob("*")
         if f.is_file() and f.suffix.lower() in EXTENSIONS
     ]
 

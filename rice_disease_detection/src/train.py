@@ -149,7 +149,7 @@ x = tf.keras.layers.Dense(
 x = tf.keras.layers.Dropout(0.40)(x)
 
 outputs = tf.keras.layers.Dense(
-    3,
+    len(CLASSES),
     activation="softmax",
     name="predictions"
 )(x)
