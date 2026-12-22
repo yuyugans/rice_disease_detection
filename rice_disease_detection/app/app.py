@@ -50,10 +50,58 @@ st.markdown(
     [data-testid="stHeader"] {
         background: transparent;
     }
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {
+        background: #f5f7f2;
+        color: #23352a;
+    }
+    [data-testid="stAppViewContainer"] * {
+        color: #23352a;
+    }
+    [data-testid="stAppViewContainer"] a {
+        color: #397348;
+    }
     [data-testid="stMainBlockContainer"] {
         max-width: 1180px;
         padding-top: 1.25rem;
         padding-bottom: 3rem;
+    }
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li,
+    [data-testid="stMarkdownContainer"] span,
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stCaptionContainer"],
+    [data-testid="stImage"] + div,
+    [data-testid="stFileUploaderFileName"] {
+        color: #23352a !important;
+    }
+    [data-testid="stCaptionContainer"] {
+        opacity: 1;
+    }
+    [data-baseweb="tab"] *,
+    [data-baseweb="radio"] *,
+    [data-baseweb="button"] * {
+        color: inherit;
+    }
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricLabel"] p {
+        color: #526454 !important;
+    }
+    [data-testid="stMetricValue"] {
+        color: #214b31 !important;
+    }
+    [data-testid="stMetricDelta"] {
+        color: #397348 !important;
+    }
+    [data-testid="stAlert"] {
+        background: #edf4ea !important;
+        border: 1px solid #cad8c4;
+        color: #23352a !important;
+    }
+    [data-testid="stAlert"] p,
+    [data-testid="stAlert"] span,
+    [data-testid="stAlert"] svg {
+        color: #23352a !important;
     }
     .hero {
         position: relative;
@@ -181,6 +229,7 @@ st.markdown(
         border-radius: 12px;
         background: #397348;
         border-color: #397348;
+        color: #ffffff !important;
         font-weight: 700;
         box-shadow: 0 7px 18px rgba(57, 115, 72, 0.18);
     }
