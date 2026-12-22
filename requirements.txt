@@ -1,9 +1,6 @@
 tensorflow==2.16.1
-streamlit
-opencv-python
-numpy
-pandas
-matplotlib
-seaborn
-scikit-learn
-Pillow
+streamlit==1.60.0
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+matplotlib==3.10.1
+Pillow==11.1.0
