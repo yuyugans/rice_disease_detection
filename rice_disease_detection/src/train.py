@@ -10,7 +10,7 @@ from pathlib import Path
 from sklearn.utils.class_weight import compute_class_weight
 
 # ==========================================
-# 1. KONFIGURASI
+# 1. KONFIGURASI PATH, DATASET, DAN PARAMETER TRAINING
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -33,7 +33,8 @@ print("TensorFlow:", tf.__version__)
 print("GPU tersedia:", tf.config.list_physical_devices("GPU"))
 
 # ==========================================
-# 2. MEMUAT DATASET
+# 2. MEMUAT DATA TRAINING DAN VALIDATION
+# Urutan kelas dipastikan sama pada kedua dataset dan pada aplikasi.
 # ==========================================
 
 print("\nMemuat dataset...")
@@ -60,7 +61,8 @@ val_ds = tf.keras.utils.image_dataset_from_directory(
 print("Urutan kelas:", train_ds.class_names)
 
 # ==========================================
-# 3. CLASS WEIGHT
+# 3. MENGHITUNG CLASS WEIGHT
+# Bobot ini membantu model memberi perhatian lebih pada kelas yang jumlah datanya lebih sedikit.
 # ==========================================
 
 class_counts = np.array([
@@ -91,7 +93,8 @@ train_ds = train_ds.prefetch(AUTOTUNE)
 val_ds = val_ds.prefetch(AUTOTUNE)
 
 # ==========================================
-# 4. DATA AUGMENTATION
+# 4. MENETAPKAN DATA AUGMENTATION
+# Augmentation dilakukan saat training untuk meningkatkan variasi data.
 # ==========================================
 
 data_augmentation = tf.keras.Sequential([
@@ -100,7 +103,7 @@ data_augmentation = tf.keras.Sequential([
 ], name="data_augmentation")
 
 # ==========================================
-# 5. ARSITEKTUR CNN
+# 5. MEMBANGUN ARSITEKTUR MODEL CNN
 # ==========================================
 
 inputs = tf.keras.Input(
@@ -111,7 +114,7 @@ inputs = tf.keras.Input(
 x = tf.keras.layers.Rescaling(1.0 / 255)(inputs)
 x = data_augmentation(x)
 
-# Convolutional block 1
+# Convolutional block 1: mengekstraksi pola visual sederhana.
 x = tf.keras.layers.Conv2D(
     16, 3, padding="same", use_bias=False
 )(x)
@@ -119,7 +122,7 @@ x = tf.keras.layers.BatchNormalization()(x)
 x = tf.keras.layers.Activation("relu")(x)
 x = tf.keras.layers.MaxPooling2D()(x)
 
-# Convolutional block 2
+# Convolutional block 2: mengekstraksi pola visual tingkat menengah.
 x = tf.keras.layers.Conv2D(
     32, 3, padding="same", use_bias=False
 )(x)
@@ -127,7 +130,7 @@ x = tf.keras.layers.BatchNormalization()(x)
 x = tf.keras.layers.Activation("relu")(x)
 x = tf.keras.layers.MaxPooling2D()(x)
 
-# Convolutional block 3
+# Convolutional block 3: mengekstraksi pola visual yang lebih kompleks.
 x = tf.keras.layers.Conv2D(
     64, 3, padding="same", use_bias=False
 )(x)
@@ -135,13 +138,13 @@ x = tf.keras.layers.BatchNormalization()(x)
 x = tf.keras.layers.Activation("relu")(x)
 x = tf.keras.layers.MaxPooling2D()(x)
 
-# Feature extraction
+# Ekstraksi fitur: merangkum peta fitur menjadi satu representasi per kelas.
 x = tf.keras.layers.GlobalAveragePooling2D()(x)
 
-# Regularization
+# Regularisasi: mengurangi overfitting pada tahap ekstraksi fitur.
 x = tf.keras.layers.Dropout(0.40)(x)
 
-# Dense layer dengan L2 regularization
+# Lapisan dense: melakukan klasifikasi dengan regularisasi L2.
 x = tf.keras.layers.Dense(
     64,
     activation="relu",
@@ -163,7 +166,8 @@ model = tf.keras.Model(
 )
 
 # ==========================================
-# 6. COMPILATION
+# 6. MENENTUKAN LOSS, OPTIMIZER, DAN METRIK
+# Adam dipilih untuk optimasi dengan learning rate yang relatif kecil.
 # ==========================================
 
 model.compile(
@@ -178,7 +182,8 @@ print("\n=== ARSITEKTUR MODEL CNN ===")
 model.summary()
 
 # ==========================================
-# 7. CALLBACKS
+# 7. MENYIAPKAN CALLBACK TRAINING
+# Callback menghentikan training, menurunkan learning rate, dan menyimpan model terbaik.
 # ==========================================
 
 best_model_path = MODEL_DIR / "best_rice_cnn.keras"
@@ -208,7 +213,8 @@ callbacks = [
 ]
 
 # ==========================================
-# 8. TRAINING
+# 8. MELATIH MODEL CNN
+# Parameter class_weight menyeimbangkan kontribusi setiap kelas saat proses training.
 # ==========================================
 
 print("\n=== MEMULAI TRAINING CNN ===")
@@ -222,7 +228,8 @@ history = model.fit(
 )
 
 # ==========================================
-# 9. SIMPAN MODEL TERBAIK
+# 9. MEMUAT DAN MENYIMPAN MODEL DENGAN VALIDASI TERBAIK
+# Model dipilih berdasarkan nilai val_loss terkecil selama training.
 # ==========================================
 
 best_model = tf.keras.models.load_model(best_model_path)
@@ -233,7 +240,8 @@ best_model.save(final_model_path)
 print("\nModel terbaik berhasil disimpan:", final_model_path)
 
 # ==========================================
-# 10. SIMPAN RIWAYAT TRAINING
+# 10. MENYIMPAN RIWAYAT AKURASI DAN LOSS
+# File JSON digunakan untuk analisis dan pembuatan grafik training.
 # ==========================================
 
 history_data = {
@@ -249,7 +257,7 @@ with open(
     json.dump(history_data, file, indent=4)
 
 # ==========================================
-# 11. GRAFIK TRAINING
+# 11. MEMBUAT DAN MENYIMPAN GRAFIK AKURASI DAN LOSS
 # ==========================================
 
 plt.figure(figsize=(12, 5))

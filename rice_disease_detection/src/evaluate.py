@@ -15,7 +15,7 @@ from sklearn.metrics import (
 )
 
 # ==========================================
-# 1. KONFIGURASI
+# 1. KONFIGURASI PATH, PARAMETER GAMBAR, DAN URUTAN KELAS
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -28,7 +28,8 @@ BATCH_SIZE = 16
 CLASSES = ["blast", "blight", "tungro"]
 
 # ==========================================
-# 2. MEMERIKSA MODEL
+# 2. MEMERIKSA KETERSEDIAAN MODEL TRAINING
+# Evaluasi dihentikan jika model final belum dibuat.
 # ==========================================
 
 if not MODEL_PATH.exists():
@@ -38,7 +39,8 @@ if not MODEL_PATH.exists():
     )
 
 # ==========================================
-# 3. MEMUAT DATA TEST
+# 3. MEMUAT DATA TEST TANPA SHUFFLING
+# Label dibuat sebagai angka agar dapat digunakan untuk perhitungan metrik.
 # ==========================================
 
 test_ds = tf.keras.utils.image_dataset_from_directory(
@@ -53,7 +55,7 @@ test_ds = tf.keras.utils.image_dataset_from_directory(
 print("Urutan kelas:", test_ds.class_names)
 
 # ==========================================
-# 4. MEMUAT MODEL
+# 4. MEMUAT MODEL CNN YANG AKAN DIEVALUASI
 # ==========================================
 
 model = tf.keras.models.load_model(MODEL_PATH)
@@ -62,7 +64,8 @@ print("\nModel berhasil dimuat.")
 print("\n=== EVALUASI MODEL ===")
 
 # ==========================================
-# 5. MELAKUKAN PREDIKSI
+# 5. MEMBUAT PREDIKSI PADA SELURUH DATA TEST
+# Label asli diambil dari dataset, sedangkan label prediksi berasal dari indeks probabilitas terbesar.
 # ==========================================
 
 y_true = np.concatenate([
@@ -80,7 +83,8 @@ for index, class_name in enumerate(CLASSES):
     print(f"{class_name}: {jumlah} gambar")
 
 # ==========================================
-# 6. MENGHITUNG AKURASI
+# 6. MENGHITUNG AKURASI MODEL
+# Akurasi menunjukkan persentase gambar test yang diprediksi dengan benar.
 # ==========================================
 
 accuracy = accuracy_score(y_true, y_pred)
@@ -88,7 +92,8 @@ accuracy = accuracy_score(y_true, y_pred)
 print(f"\nAkurasi Model: {accuracy * 100:.2f}%")
 
 # ==========================================
-# 7. CLASSIFICATION REPORT
+# 7. MEMBUAT CLASSIFICATION REPORT
+# Report menampilkan precision, recall, dan f1-score untuk setiap penyakit.
 # ==========================================
 
 report = classification_report(
@@ -108,7 +113,8 @@ with open(report_path, "w", encoding="utf-8") as file:
     file.write(report)
 
 # ==========================================
-# 8. CONFUSION MATRIX
+# 8. MEMBUAT CONFUSION MATRIX
+# Matrix memperlihatkan jumlah prediksi benar dan kesalahan antar kelas.
 # ==========================================
 
 cm = confusion_matrix(
@@ -142,7 +148,7 @@ plt.savefig(
 plt.show()
 
 # ==========================================
-# 9. MENYIMPAN HASIL EVALUASI
+# 9. MENYIMPAN HASIL EVALUASI DALAM FORMAT JSON
 # ==========================================
 
 results = {

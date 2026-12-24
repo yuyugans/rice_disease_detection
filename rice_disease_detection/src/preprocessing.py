@@ -8,7 +8,7 @@ from pathlib import Path
 from sklearn.model_selection import train_test_split
 
 # ==========================================
-# KONFIGURASI
+# 1. KONFIGURASI PATH, KELAS, DAN PARAMETER GAMBAR
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -26,7 +26,8 @@ EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 
 # ==========================================
-# MEMBACA DATASET
+# 2. MEMBACA DATA VALID
+# Gambar yang rusak dilewati agar tidak mengganggu proses preprocessing.
 # ==========================================
 
 image_paths = []
@@ -70,8 +71,8 @@ print("\nTotal gambar valid:", len(image_paths))
 
 
 # ==========================================
-# PEMBAGIAN DATASET
-# 70% TRAIN, 15% VALIDATION, 15% TEST
+# 3. MEMBAGI DATASET SECARA STRATIFIED
+# Hasil: 70% training, 15% validation, dan 15% testing.
 # ==========================================
 
 X_train, X_temp, y_train, y_temp = train_test_split(
@@ -92,7 +93,8 @@ X_val, X_test, y_val, y_test = train_test_split(
 
 
 # ==========================================
-# CEK FOLDER OUTPUT
+# 4. MEMASTIKAN FOLDER OUTPUT MASIH BERSIH
+# Pembagian hanya dijalankan jika folder processed kosong.
 # ==========================================
 
 if OUTPUT_DIR.exists() and any(OUTPUT_DIR.iterdir()):
@@ -104,7 +106,7 @@ if OUTPUT_DIR.exists() and any(OUTPUT_DIR.iterdir()):
 
 
 # ==========================================
-# FUNGSI PREPROCESSING
+# 5. DEFINISI PROSES PEMBERSIHAN DAN PENYIMPANAN GAMBAR
 # ==========================================
 
 def process_and_save(paths, labels, split_name):
@@ -121,29 +123,29 @@ def process_and_save(paths, labels, split_name):
             print(f"Gagal membaca: {path}")
             continue
 
-        # Resize gambar
+        # Menyamakan resolusi semua gambar agar sesuai input model.
         image = cv2.resize(
             image,
             IMAGE_SIZE,
             interpolation=cv2.INTER_AREA
         )
 
-        # Konversi BGR ke RGB
+        # Mengubah format warna OpenCV (BGR) menjadi format RGB.
         image = cv2.cvtColor(
             image,
             cv2.COLOR_BGR2RGB
         )
 
-        # Simpan ke folder kelas
+        # Membuat folder hasil berdasarkan nama split dan kelas penyakit.
         save_dir = OUTPUT_DIR / split_name / label
         save_dir.mkdir(parents=True, exist_ok=True)
 
-        # Nama file dibuat unik
+        # Memberi nama file berurutan agar tidak ada nama yang bentrok.
         filename = f"{index:05d}.jpg"
 
         save_path = save_dir / filename
 
-        # OpenCV menyimpan dalam format BGR
+        # Mengembalikan gambar ke format BGR sebelum disimpan oleh OpenCV.
         image = cv2.cvtColor(
             image,
             cv2.COLOR_RGB2BGR
@@ -153,7 +155,7 @@ def process_and_save(paths, labels, split_name):
 
 
 # ==========================================
-# MENYIMPAN DATASET
+# 6. MENYIMPAN DATA TRAINING, VALIDATION, DAN TESTING
 # ==========================================
 
 process_and_save(X_train, y_train, "train")
@@ -162,7 +164,8 @@ process_and_save(X_test, y_test, "test")
 
 
 # ==========================================
-# MENYIMPAN INFORMASI KELAS
+# 7. MENYIMPAN METADATA DATASET
+# Informasi ini membantu menjaga urutan kelas dan parameter yang konsisten.
 # ==========================================
 
 class_info = {
@@ -181,7 +184,7 @@ with open(
 
 
 # ==========================================
-# HASIL AKHIR
+# 8. MENAMPILKAN HASIL AKHIR PREPROCESSING
 # ==========================================
 
 print("\n=== PREPROCESSING SELESAI ===")

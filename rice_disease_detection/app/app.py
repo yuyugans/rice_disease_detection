@@ -1,5 +1,5 @@
 # ==========================
-# ANTARMUKA STREAMLIT
+# APLIKASI ANTARMUKA STREAMLIT
 # ==========================
 
 """Aplikasi web untuk identifikasi penyakit daun padi berbasis CNN."""
@@ -16,19 +16,19 @@ from PIL import Image
 from io import BytesIO
 
 # ==========================================
-# 1. KONFIGURASI APLIKASI
+# 1. KONFIGURASI PATH, UKURAN GAMBAR, DAN KELAS PENYAKIT
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-# Lokasi model final yang dipakai aplikasi. Jalankan src/train.py dulu jika belum ada.
+# Menentukan lokasi model final; model harus dilatih terlebih dahulu jika file belum ada.
 MODEL_PATH = BASE_DIR / "models" / "rice_disease_cnn.keras"
 
 IMAGE_SIZE = (224, 224)
 
-# Urutan kelas harus sama dengan saat training
+# Urutan kelas wajib sama persis dengan urutan yang digunakan saat pelatihan model.
 CLASSES = ["blast", "blight", "tungro"]
 
-# Nama penyakit untuk ditampilkan
+# Nama penyakit dalam bahasa Indonesia beserta istilah teknisnya untuk ditampilkan di UI.
 DISEASE_NAMES = {
     "blast": "Penyakit Blast (Blas)",
     "blight": "Penyakit Blight (Hawar Daun)",
@@ -36,7 +36,7 @@ DISEASE_NAMES = {
 }
 
 # ==========================================
-# 2. PENGATURAN HALAMAN
+# 2. PENGATURAN TAMPILAN DAN TEMA HALAMAN STREAMLIT
 # ==========================================
 
 st.set_page_config(
@@ -264,8 +264,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# Bagian ini menampilkan kartu ringkas untuk memberi konteks penyakit
-# sebelum pengguna memilih atau mengambil foto.
+# Menampilkan kartu ringkas agar pengguna mengenali tiga penyakit yang dapat diprediksi.
 st.markdown('<p class="section-label">Penyakit yang dapat dikenali</p>', unsafe_allow_html=True)
 disease_columns = st.columns(3)
 disease_cards = [
@@ -289,15 +288,16 @@ for column, (name, description, detail) in zip(disease_columns, disease_cards):
 st.write("")
 
 # ==========================================
-# 3. MEMUAT MODEL
+# 3. MEMUAT MODEL CNN KE DALAM CACHE STREAMLIT
 # ==========================================
 
 @st.cache_resource
 def load_model():
-    """Memuat model sekali lalu menyimpannya dalam cache Streamlit."""
+    """Memuat model satu kali lalu menyimpan objek model agar tidak dimuat ulang pada rerun."""
     return tf.keras.models.load_model(MODEL_PATH)
 
 if not MODEL_PATH.exists():
+    # Menghentikan aplikasi jika model final belum tersedia.
     st.error(
         "Model tidak ditemukan. Pastikan file "
         "'rice_disease_cnn.keras' berada di folder models."
@@ -307,18 +307,19 @@ if not MODEL_PATH.exists():
 try:
     model = load_model()
 except Exception as error:
+    # Menangani kegagalan pemuatan model agar aplikasi tidak berhenti tanpa pesan.
     st.error(f"Gagal memuat model: {error}")
     st.stop()
 
 # ==========================================
-# 4. INFORMASI PENYAKIT
+# 4. PILIHAN SUMBER GAMBAR DAN PRATINJAU FOTO
 # ==========================================
 
 st.markdown('<p class="section-label">Mulai identifikasi</p>', unsafe_allow_html=True)
 upload_column, preview_column = st.columns([1, 1], gap="large")
 with upload_column:
     st.subheader("1. Pilih atau ambil foto")
-    # Pengguna dapat memilih alur unggah file atau pengambilan gambar kamera.
+    # Pengguna dapat memilih sumber foto dari file perangkat atau kamera browser.
     source = st.radio(
         "Sumber gambar",
         ["Unggah gambar", "Ambil dari kamera"],
@@ -342,7 +343,7 @@ with upload_column:
 if uploaded_file is not None:
 
     try:
-        # Konversi ke RGB agar kanal warna konsisten untuk analisis dan prediksi.
+        # Mengubah format gambar menjadi RGB agar kanal warna konsisten untuk seluruh analisis.
         with Image.open(uploaded_file) as source_image:
             image = source_image.convert("RGB")
             image.load()
@@ -362,8 +363,7 @@ if uploaded_file is not None:
 
         st.write("")
         st.markdown('<p class="section-label">Analisis gambar</p>', unsafe_allow_html=True)
-        # Tab histogram memberi ringkasan warna, tab praproses menunjukkan transformasi,
-        # dan tab informasi menampilkan metadata gambar.
+        # Membagi hasil analisis menjadi distribusi warna, tahapan praproses, dan metadata gambar.
         analysis_tab, preprocessing_tab, info_tab = st.tabs(
             ["Histogram", "Pra-prediksi", "Informasi gambar"]
         )
@@ -374,7 +374,7 @@ if uploaded_file is not None:
         with analysis_tab:
             histogram_column, channel_column = st.columns([2, 1])
             with histogram_column:
-                # Histogram kanal RGB membantu memeriksa distribusi intensitas warna.
+                # Menghitung histogram tiap kanal RGB untuk memeriksa distribusi intensitas warna.
                 fig, ax = plt.subplots(figsize=(8, 3.5))
                 colors = ("red", "green", "blue")
                 for channel_index, color in enumerate(colors):
@@ -444,18 +444,18 @@ if uploaded_file is not None:
             )
 
         # ======================================
-        # 6. PREPROCESSING GAMBAR
+        # 6. PREPROCESSING GAMBAR SESUAI KEBUTUHAN INPUT MODEL
         # ======================================
 
+        # Mengubah ukuran gambar menjadi 224 x 224 piksel sesuai konfigurasi model.
         resized_image = image.resize(IMAGE_SIZE)
 
         image_array = np.array(resized_image, dtype=np.float32)
 
-        # Menambahkan dimensi batch
+        # Menambahkan dimensi batch sehingga bentuknya sesuai untuk model: (1, 224, 224, 3).
         image_array = np.expand_dims(image_array, axis=0)
 
-        # Normalisasi tidak dilakukan di sini karena
-        # model sudah memiliki layer Rescaling(1/255).
+        # Nilai piksel 0-255 belum dinormalisasi di aplikasi karena model memiliki layer Rescaling(1/255).
 
         with preprocessing_tab:
             original_view, resized_view, grayscale_view, edge_view = st.tabs(
@@ -463,6 +463,7 @@ if uploaded_file is not None:
             )
 
             def show_png_preview(pillow_image, alt_text, max_height="260px"):
+                # Mengonversi gambar PIL menjadi PNG berbasis base64 agar dapat ditampilkan sebagai HTML.
                 preview_buffer = BytesIO()
                 pillow_image.save(preview_buffer, format="PNG")
                 preview_data = base64.b64encode(
@@ -480,6 +481,7 @@ if uploaded_file is not None:
                 show_png_preview(image, "Gambar asli")
 
             with resized_view:
+                # Menampilkan hasil resize yang benar-benar akan memiliki bentuk sesuai input model.
                 resized_buffer = BytesIO()
                 resized_image.save(resized_buffer, format="PNG")
                 resized_base64 = base64.b64encode(resized_buffer.getvalue()).decode("utf-8")
@@ -494,6 +496,7 @@ if uploaded_file is not None:
                 )
 
             with grayscale_view:
+                # Grayscale hanya digunakan sebagai visualisasi analisis, bukan input CNN.
                 grayscale_image = image.convert("L")
                 show_png_preview(grayscale_image, "Gambar grayscale")
                 st.caption(
@@ -502,6 +505,7 @@ if uploaded_file is not None:
                 )
 
             with edge_view:
+                # Canny digunakan untuk analisis visual pendukung dan tidak dikirim ke model.
                 edge_source = np.array(image.resize(IMAGE_SIZE).convert("L"))
                 edge_map = cv2.Canny(edge_source, threshold1=50, threshold2=150)
                 edge_image = Image.fromarray(edge_map, mode="L")
@@ -549,7 +553,7 @@ if uploaded_file is not None:
             channel_info_column_3.metric("Rata-rata biru", f"{blue_mean:.2f}")
 
         # ======================================
-        # 7. PREDIKSI MODEL CNN
+        # 7. MEMANGGIL MODEL CNN UNTUK MELAKUKAN PREDIKSI
         # ======================================
 
         with upload_column:
@@ -562,12 +566,15 @@ if uploaded_file is not None:
         if identify_clicked:
 
             with st.status("Memproses gambar untuk prediksi...", expanded=True) as process_status:
+                # Memberikan status proses singkat kepada pengguna sebelum hasil ditampilkan.
                 st.write("Gambar telah dikonversi ke format RGB")
                 st.write("Ukuran gambar disesuaikan menjadi 224 x 224 piksel")
                 st.write("Data gambar dikirim ke model CNN")
 
+                # Model menghasilkan satu larik probabilitas untuk setiap kelas penyakit.
                 predictions = model.predict(image_array, verbose=0)
 
+                # Memilih kelas dengan probabilitas tertinggi sebagai hasil prediksi utama.
                 predicted_index = int(np.argmax(predictions[0]))
                 predicted_class = CLASSES[predicted_index]
                 confidence = float(predictions[0][predicted_index])
@@ -580,7 +587,7 @@ if uploaded_file is not None:
                 )
 
             # ==================================
-            # 8. MENAMPILKAN HASIL PREDIKSI
+            # 8. MENAMPILKAN KELAS PREDIKSI DAN TINGKAT KEYAKINAN
             # ==================================
 
             st.write("")
@@ -604,10 +611,11 @@ if uploaded_file is not None:
                 )
 
             # ==================================
-            # 9. MENAMPILKAN PROBABILITAS
+            # 9. MENAMPILKAN PERBANDINGAN PROBABILITAS SEMUA KELAS
             # ==================================
 
             st.subheader("Probabilitas setiap kelas")
+            # Progress bar memudahkan pengguna membandingkan kemungkinan masing-masing penyakit.
             probability_columns = st.columns(len(CLASSES))
             for index, class_name in enumerate(CLASSES):
                 probability = float(predictions[0][index])
@@ -620,11 +628,12 @@ if uploaded_file is not None:
 
 else:
     with preview_column:
+        # Menampilkan keadaan kosong sebelum pengguna memilih atau mengambil foto.
         st.subheader("2. Pratinjau foto")
         st.info("Pratinjau gambar akan muncul di sini setelah foto dipilih.")
 
 # ==========================================
-# 10. FOOTER
+# 10. MENAMPILKAN CATATAN FOOTER APLIKASI
 # ==========================================
 
 st.write("")
