@@ -1,4 +1,6 @@
 
+"""Pra-pemrosesan dataset: validasi, pembagian, resize, dan penyimpanan gambar."""
+
 import cv2
 import json
 import shutil

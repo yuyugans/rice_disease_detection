@@ -1,3 +1,5 @@
+"""Memeriksa integritas dan jumlah sampel pada setiap split dataset."""
+
 from pathlib import Path
 from PIL import Image, ImageDraw
 import random

@@ -1,4 +1,6 @@
 
+"""Versi lama proses training yang disimpan untuk referensi historis."""
+
 import json
 import tensorflow as tf
 import matplotlib.pyplot as plt

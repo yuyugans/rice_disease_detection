@@ -1,3 +1,5 @@
+"""Menampilkan versi library ML utama dan perangkat keras yang tersedia."""
+
 import tensorflow as tf
 import cv2
 import numpy as np

@@ -1,4 +1,6 @@
 
+"""Mengukur performa model pada data test dan menyimpan laporan evaluasi."""
+
 import json
 import numpy as np
 import tensorflow as tf

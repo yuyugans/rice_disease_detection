@@ -1,3 +1,9 @@
+# ==========================
+# ANTARMUKA STREAMLIT
+# ==========================
+
+"""Aplikasi web untuk identifikasi penyakit daun padi berbasis CNN."""
+
 import streamlit as st
 import tensorflow as tf
 import numpy as np
@@ -14,6 +20,7 @@ from io import BytesIO
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parents[1]
+# Lokasi model final yang dipakai aplikasi. Jalankan src/train.py dulu jika belum ada.
 MODEL_PATH = BASE_DIR / "models" / "rice_disease_cnn.keras"
 
 IMAGE_SIZE = (224, 224)
@@ -257,6 +264,8 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+# Bagian ini menampilkan kartu ringkas untuk memberi konteks penyakit
+# sebelum pengguna memilih atau mengambil foto.
 st.markdown('<p class="section-label">Penyakit yang dapat dikenali</p>', unsafe_allow_html=True)
 disease_columns = st.columns(3)
 disease_cards = [
@@ -285,6 +294,7 @@ st.write("")
 
 @st.cache_resource
 def load_model():
+    """Memuat model sekali lalu menyimpannya dalam cache Streamlit."""
     return tf.keras.models.load_model(MODEL_PATH)
 
 if not MODEL_PATH.exists():
@@ -308,6 +318,7 @@ st.markdown('<p class="section-label">Mulai identifikasi</p>', unsafe_allow_html
 upload_column, preview_column = st.columns([1, 1], gap="large")
 with upload_column:
     st.subheader("1. Pilih atau ambil foto")
+    # Pengguna dapat memilih alur unggah file atau pengambilan gambar kamera.
     source = st.radio(
         "Sumber gambar",
         ["Unggah gambar", "Ambil dari kamera"],
@@ -331,6 +342,7 @@ with upload_column:
 if uploaded_file is not None:
 
     try:
+        # Konversi ke RGB agar kanal warna konsisten untuk analisis dan prediksi.
         with Image.open(uploaded_file) as source_image:
             image = source_image.convert("RGB")
             image.load()
@@ -350,6 +362,8 @@ if uploaded_file is not None:
 
         st.write("")
         st.markdown('<p class="section-label">Analisis gambar</p>', unsafe_allow_html=True)
+        # Tab histogram memberi ringkasan warna, tab praproses menunjukkan transformasi,
+        # dan tab informasi menampilkan metadata gambar.
         analysis_tab, preprocessing_tab, info_tab = st.tabs(
             ["Histogram", "Pra-prediksi", "Informasi gambar"]
         )
@@ -360,6 +374,7 @@ if uploaded_file is not None:
         with analysis_tab:
             histogram_column, channel_column = st.columns([2, 1])
             with histogram_column:
+                # Histogram kanal RGB membantu memeriksa distribusi intensitas warna.
                 fig, ax = plt.subplots(figsize=(8, 3.5))
                 colors = ("red", "green", "blue")
                 for channel_index, color in enumerate(colors):

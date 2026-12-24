@@ -1,0 +1,3 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/rice_disease_detection/.venv/Scripts/python.exe"
+}

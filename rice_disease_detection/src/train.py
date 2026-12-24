@@ -1,4 +1,6 @@
 
+"""Melatih model CNN padi, menyimpan model terbaik, dan menghasilkan grafik training."""
+
 import json
 import numpy as np
 import tensorflow as tf

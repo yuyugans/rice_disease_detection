@@ -1,4 +1,6 @@
 
+"""Eksplorasi distribusi dataset mentah beserta sampel gambar per kelas."""
+
 import cv2
 import matplotlib.pyplot as plt
 from pathlib import Path
